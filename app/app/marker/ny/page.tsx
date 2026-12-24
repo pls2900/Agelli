@@ -28,6 +28,10 @@ export default async function NewField({ searchParams }: { searchParams: Promise
           </div>
           <div><label htmlFor="name">Navn</label><input id="name" name="name" placeholder="fx Bakken ved laden" /></div>
           <div><label htmlFor="soil">Jordtype</label><input id="soil" name="soil" placeholder="fx lerblandet sand" /></div>
+          <div style={{ flex: "0 0 140px" }}>
+            <label htmlFor="kind">Type</label>
+            <select id="kind" name="kind" defaultValue="normal"><option value="normal">Normal</option><option value="tunnel">Tunnel</option></select>
+          </div>
         </div>
         <div className="row">
           <div><label htmlFor="area">Areal (valgfrit – beregnes fra kortet)</label><input id="area" name="area" inputMode="decimal" /></div>
@@ -36,7 +40,7 @@ export default async function NewField({ searchParams }: { searchParams: Promise
             <select id="area_unit" name="area_unit" defaultValue="m2"><option value="m2">m²</option><option value="ha">ha</option></select>
           </div>
         </div>
-        <label>Markens omrids</label>
+        <label>Markens omrids (valgfrit – du kan også bare angive areal og tegne senere)</label>
         <FieldGeometryInput
           editId="new"
           fields={((f ?? []) as Pick<FieldRow, "id" | "code" | "name" | "geometry">[]).map((x) => ({ ...x, color: "#9aa39a" }))}

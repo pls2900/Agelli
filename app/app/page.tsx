@@ -81,6 +81,11 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
           <Link className="btn" href="/app/marker">Gå til marker</Link>
         </div>
         <div className="card">
+          <h2>Markedsplads</h2>
+          <p className="muted">Køkkener, der søger råvarer. Byd ind på det, du kan levere.</p>
+          <Link className="btn" href="/app/marked">Se ønsker</Link>
+        </div>
+        <div className="card">
           <h2>Udbetalinger</h2>
           <PayoutSetup ready={farm.payouts_ready} />
         </div>
@@ -212,6 +217,11 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
       <h1>Bestillinger</h1>
       {err}
       <div className="card">
+        <h2>Markedsplads</h2>
+        <p className="muted">Slå et ønske op, så byder gårdene ind – dine favoritgårde først. Det samler sig til én ordre og én faktura.</p>
+        <Link className="btn" href="/app/marked">Gå til markedspladsen</Link>
+      </div>
+      <div className="card">
         <h2>Mine bestillinger</h2>
         <table>
           <thead><tr><th>Ordre</th><th>Levering</th><th>Status</th></tr></thead>
@@ -223,7 +233,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         </table>
       </div>
       <div className="card">
-        <h2>Ny samlet bestilling</h2>
+        <h2>Ny bestilling direkte (uden markedsplads)</h2>
         <p className="muted">Vælg varer fra flere gårde. Fragtmænd byder på leveringen, og du får én faktura.</p>
         {(farms ?? []).length === 0 && <div className="notice">Ingen gårde har sat udbetalinger op endnu.</div>}
         <form action={createOrder}>

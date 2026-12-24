@@ -1,19 +1,25 @@
 "use client";
 import { useMemo, useState } from "react";
-import { FAMILIES, checkRotation, familyByKey, guessFamily, suggestFamilies, type PlantingLite } from "@/lib/rotation";
+import { FAMILIES, checkRotation, familyByKey, guessFamily, suggestFamilies, targetHistory } from "@/lib/rotation";
+
+type P = { fieldId: string; blockId: string | null; seasonYear: number; family: string; crop: string };
 
 // New planting with live rotation check against this field's history.
 export default function PlantingForm({
   action,
   fieldId,
-  history,
+  plantings,
+  blocks,
   defaultYear,
 }: {
   action: (f: FormData) => void;
   fieldId: string;
-  history: PlantingLite[];
+  plantings: P[];
+  blocks: { id: string; code: string; name: string; kind: string }[];
   defaultYear: number;
 }) {
+  const [blockId, setBlockId] = useState("");
+  const history = useMemo(() => targetHistory(plantings, fieldId, blockId || null), [plantings, fieldId, blockId]);
   const [crop, setCrop] = useState("");
   const [family, setFamily] = useState("");
   const [touchedFamily, setTouchedFamily] = useState(false);
@@ -27,6 +33,19 @@ export default function PlantingForm({
     <form action={action}>
       <input type="hidden" name="field_id" value={fieldId} />
       <div className="row">
+        {blocks.length > 0 && (
+          <div>
+            <label htmlFor="block_id">Hvor</label>
+            <select id="block_id" name="block_id" value={blockId} onChange={(e) => setBlockId(e.target.value)}>
+              <option value="">Hele marken</option>
+              {blocks.map((b) => (
+                <option key={b.id} value={b.id}>
+                  Blok {b.code}{b.name ? ` – ${b.name}` : ""}{b.kind === "tunnel" ? " (tunnel)" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div>
           <label htmlFor="crop">Afgrøde</label>
           <input id="crop" name="crop" required value={crop} onChange={(e) => setCrop(e.target.value)} placeholder="fx Gulerødder" list="crop-list" />

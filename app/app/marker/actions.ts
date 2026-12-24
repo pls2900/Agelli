@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import turfArea from "@turf/area";
 import { currentUser } from "@/lib/supabase/server";
 import { FAMILIES } from "@/lib/rotation";
+import { parseArea } from "@/lib/fields";
 
 const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
 
@@ -35,14 +36,12 @@ function parseGeometry(raw: string): { geometry: any; area: number } | null {
 }
 
 function areaFromForm(f: FormData, geomArea: number | null): number | null {
-  const typed = str(f, "area");
-  if (typed) {
-    const n = Number(typed.replace(/\./g, "").replace(",", "."));
-    if (!(n > 0)) throw new Error("Areal skal være et positivt tal");
-    return Math.round(str(f, "area_unit") === "ha" ? n * 10000 : n);
-  }
-  return geomArea;
+  return parseArea(str(f, "area"), str(f, "area_unit")) ?? geomArea;
 }
+
+const kindOf = (f: FormData) => (str(f, "kind") === "tunnel" ? "tunnel" : "normal");
+const dupMsg = (e: { code?: string; message: string }, what = "mark") =>
+  e.code === "23505" ? `Det ${what}-ID findes allerede` : e.message;
 
 export async function createField(form: FormData) {
   const { sb, farmId } = await myFarm();
@@ -57,6 +56,7 @@ export async function createField(form: FormData) {
         name: str(form, "name", 120),
         soil: str(form, "soil", 120),
         notes: str(form, "notes", 2000),
+        kind: kindOf(form),
         geometry: geo?.geometry ?? null,
         area_m2: areaFromForm(form, geo?.area ?? null),
       })
@@ -80,6 +80,7 @@ export async function updateField(form: FormData) {
       name: str(form, "name", 120),
       soil: str(form, "soil", 120),
       notes: str(form, "notes", 2000),
+      kind: kindOf(form),
       geometry: geo?.geometry ?? null,
     };
     const area = areaFromForm(form, geo?.area ?? null);
@@ -113,6 +114,7 @@ export async function createPlanting(form: FormData) {
   const { error } = await sb.from("plantings").insert({
     farm_id: farmId,
     field_id: fieldId,
+    block_id: str(form, "block_id") || null,
     crop: str(form, "crop", 80),
     family,
     season_year: year,
@@ -158,4 +160,67 @@ export async function addHarvest(form: FormData) {
   await sb.from("plantings").update({ status: "harvesting" }).eq("id", str(form, "planting_id")).eq("farm_id", farmId).in("status", ["planned", "sown"]);
   revalidatePath(`/app/marker/${fieldId}`);
   back(`/app/marker/${fieldId}`);
+}
+
+// ── Table editing (marker uden kort, og blokke) ────────────────────────────
+
+/** Create or update a field from a table row. Does not touch the map outline. */
+export async function saveFieldRow(form: FormData) {
+  const { sb, farmId } = await myFarm();
+  const id = str(form, "id");
+  const back = str(form, "back") || "/app/marker";
+  try {
+    const area = parseArea(str(form, "area"), str(form, "area_unit"));
+    // An empty area keeps the current one (e.g. measured from the map outline).
+    const row: Record<string, unknown> = { name: str(form, "name", 120), kind: kindOf(form), ...(area ? { area_m2: area } : {}) };
+    const code = str(form, "code", 30);
+    const { error } = id
+      ? await sb.from("fields").update({ ...row, ...(code ? { code } : {}) }).eq("id", id).eq("farm_id", farmId)
+      : await sb.from("fields").insert({ ...row, farm_id: farmId, code: code || null });
+    if (error) throw new Error(dupMsg(error));
+  } catch (e) {
+    redirect(`${back}?fejl=${encodeURIComponent(e instanceof Error ? e.message : "Kunne ikke gemme")}`);
+  }
+  revalidatePath("/app/marker");
+  redirect(back);
+}
+
+export async function deleteFieldRow(form: FormData) {
+  const { sb, farmId } = await myFarm();
+  await sb.from("fields").delete().eq("id", str(form, "id")).eq("farm_id", farmId);
+  revalidatePath("/app/marker");
+  redirect(str(form, "back") || "/app/marker");
+}
+
+export async function saveBlockRow(form: FormData) {
+  const { sb, farmId } = await myFarm();
+  const id = str(form, "id");
+  const fieldId = str(form, "field_id");
+  const back = str(form, "back") || `/app/marker/${fieldId}`;
+  try {
+    const row = {
+      name: str(form, "name", 120),
+      kind: kindOf(form),
+      area_m2: parseArea(str(form, "area"), str(form, "area_unit")),
+    };
+    const code = str(form, "code", 30);
+    const { error } = id
+      ? await sb.from("blocks").update({ ...row, ...(code ? { code } : {}) }).eq("id", id).eq("farm_id", farmId)
+      : await sb.from("blocks").insert({ ...row, farm_id: farmId, field_id: fieldId, code: code || null });
+    if (error) throw new Error(dupMsg(error, "blok"));
+  } catch (e) {
+    redirect(`${back}?fejl=${encodeURIComponent(e instanceof Error ? e.message : "Kunne ikke gemme")}`);
+  }
+  revalidatePath("/app/marker");
+  revalidatePath(`/app/marker/${fieldId}`);
+  redirect(back);
+}
+
+export async function deleteBlockRow(form: FormData) {
+  const { sb, farmId } = await myFarm();
+  const fieldId = str(form, "field_id");
+  await sb.from("blocks").delete().eq("id", str(form, "id")).eq("farm_id", farmId);
+  revalidatePath("/app/marker");
+  revalidatePath(`/app/marker/${fieldId}`);
+  redirect(str(form, "back") || `/app/marker/${fieldId}`);
 }

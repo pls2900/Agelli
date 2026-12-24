@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase/server";
-import { FAMILIES, familyByKey, rotationGrid } from "@/lib/rotation";
-import { byCode, fieldColor, fieldLabel, formatArea, type FieldRow, type PlantingRow } from "@/lib/fields";
+import { FAMILIES, checkRotation, familyByKey, targetHistory } from "@/lib/rotation";
+import { KIND_DA, byCode, fieldColor, fieldLabel, formatArea, type BlockRow, type FieldRow, type PlantingRow } from "@/lib/fields";
+import FieldTable from "@/components/FieldTable";
 import { FieldsOverviewMap } from "@/components/FieldMapClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function Fields({ searchParams }: { searchParams: Promise<{ aar?: string }> }) {
+export default async function Fields({ searchParams }: { searchParams: Promise<{ aar?: string; fejl?: string }> }) {
   const me = await currentUser();
   if (!me?.profile) redirect("/login");
   if (me.profile.role !== "farm") redirect("/app");
@@ -15,18 +16,30 @@ export default async function Fields({ searchParams }: { searchParams: Promise<{
   if (!farm) redirect("/app");
 
   const thisYear = new Date().getFullYear();
-  const year = Number((await searchParams).aar) || thisYear;
-  const [{ data: f }, { data: p }] = await Promise.all([
+  const sp = await searchParams;
+  const year = Number(sp.aar) || thisYear;
+  const [{ data: f }, { data: b }, { data: p }] = await Promise.all([
     me.sb.from("fields").select("*").eq("farm_id", farm.id),
+    me.sb.from("blocks").select("*").eq("farm_id", farm.id),
     me.sb.from("plantings").select("*").eq("farm_id", farm.id).order("season_year"),
   ]);
   const fields = ((f ?? []) as FieldRow[]).sort(byCode);
+  const blocks = ((b ?? []) as BlockRow[]).sort(byCode);
   const plantings = (p ?? []) as PlantingRow[];
 
   const minYear = Math.min(year - 4, ...plantings.map((x) => x.season_year));
   const years = Array.from({ length: Math.max(year + 1, ...plantings.map((x) => x.season_year)) - minYear + 1 }, (_, i) => minYear + i).slice(-7);
-  const grid = rotationGrid(fields, plantings.map((x) => ({ fieldId: x.field_id, seasonYear: x.season_year, family: x.family, crop: x.crop })), years);
-  const warnings = Object.values(grid).flatMap((row) => Object.values(row).flat()).filter((c) => c.warn).length;
+  // Rotation rows: each field, then its blocks. Each cell is checked against that target's history.
+  const lite = plantings.map((x) => ({ fieldId: x.field_id, blockId: x.block_id, seasonYear: x.season_year, family: x.family, crop: x.crop, id: x.id }));
+  const rows = fields.flatMap((fl) => [
+    { key: fl.id, label: fl.code, href: `/app/marker/${fl.id}`, fieldId: fl.id, blockId: null as string | null, kind: fl.kind, sub: false },
+    ...blocks.filter((bl) => bl.field_id === fl.id).map((bl) => ({ key: bl.id, label: `${fl.code} · ${bl.code}`, href: `/app/marker/${fl.id}`, fieldId: fl.id, blockId: bl.id as string | null, kind: bl.kind, sub: true })),
+  ]);
+  const cell = (r: (typeof rows)[number], y: number) =>
+    lite
+      .filter((x) => x.fieldId === r.fieldId && x.blockId === r.blockId && x.seasonYear === y)
+      .map((x) => ({ ...x, warn: !checkRotation(targetHistory(lite, r.fieldId, r.blockId).filter((h) => h.id !== x.id), y, x.family).ok }));
+  const warnings = rows.reduce((n, r) => n + years.reduce((m, y) => m + cell(r, y).filter((c) => c.warn).length, 0), 0);
   const totalArea = fields.reduce((s, x) => s + (x.area_m2 ?? 0), 0);
 
   return (
@@ -60,25 +73,13 @@ export default async function Fields({ searchParams }: { searchParams: Promise<{
       </div>
 
       <div className="card">
-        <h2>Marker</h2>
-        {fields.length === 0 ? (
-          <p className="muted">Ingen marker endnu. <Link href="/app/marker/ny">Opret den første</Link>.</p>
-        ) : (
-          <table>
-            <thead><tr><th>ID</th><th>Navn</th><th className="num">Areal</th><th>Jord</th><th>{year}</th></tr></thead>
-            <tbody>
-              {fields.map((x) => (
-                <tr key={x.id}>
-                  <td><Link href={`/app/marker/${x.id}`}><b>{x.code}</b></Link></td>
-                  <td>{x.name}</td>
-                  <td className="num">{x.area_m2 ? formatArea(x.area_m2) : "–"}</td>
-                  <td>{x.soil}</td>
-                  <td>{fieldLabel(plantings, x.id, year) || <span className="muted">–</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <h2>Marker og blokke</h2>
+        <p className="muted">
+          Ret direkte i tabellen og tryk <b>Gem</b> på rækken. Lad ID stå tomt for automatisk (M1, M2 … / B1, B2 …). Marker kan deles i blokke,
+          og både marker og blokke kan være <b>Normal</b> eller <b>Tunnel</b>. Vil du tegne en mark på kortet, så brug <Link href="/app/marker/ny">Ny mark på kort</Link> eller åbn marken.
+        </p>
+        {sp.fejl && <div className="notice">{sp.fejl}</div>}
+        <FieldTable fields={fields} blocks={blocks} />
       </div>
 
       {fields.length > 0 && (
@@ -95,12 +96,15 @@ export default async function Fields({ searchParams }: { searchParams: Promise<{
                 <tr><th></th>{years.map((y) => <th key={y} style={y === thisYear ? { color: "var(--green)" } : undefined}>{y}</th>)}</tr>
               </thead>
               <tbody>
-                {fields.map((x) => (
-                  <tr key={x.id}>
-                    <th style={{ textAlign: "left" }}><Link href={`/app/marker/${x.id}`}>{x.code}</Link></th>
+                {rows.map((r) => (
+                  <tr key={r.key}>
+                    <th style={{ textAlign: "left", fontWeight: r.sub ? 400 : 700, paddingLeft: r.sub ? 18 : 6, whiteSpace: "nowrap" }}>
+                      <Link href={r.href}>{r.label}</Link>
+                      {r.kind === "tunnel" && <span className="pill kind-tunnel" style={{ marginLeft: 6, fontSize: 11 }}>{KIND_DA.tunnel}</span>}
+                    </th>
                     {years.map((y) => (
                       <td key={y} className="cell">
-                        {grid[x.id][y].map((c, i) => (
+                        {cell(r, y).map((c, i) => (
                           <span key={i} className={`chip${c.warn ? " warn" : ""}`} style={{ background: familyByKey(c.family).color }} title={familyByKey(c.family).name}>
                             {c.crop}
                           </span>

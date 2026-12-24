@@ -1,4 +1,4 @@
-# Agelli v0.3
+# Agelli v0.6
 
 Fællesskab, gårddrift og afsætning for små regenerative gårde. Første rigtige version, med database og betaling, **kun i Stripe testtilstand**.
 
@@ -9,6 +9,9 @@ Fællesskab, gårddrift og afsætning for små regenerative gårde. Første rigt
   - slå CSA til og opret andele med pris og antal pladser
   - se medlemmer og bestillinger
 - **Offentlig CSA-side** på `/g/<gård>`. Medlemmer tilmelder sig og betaler med kort eller MobilePay via Stripe Checkout. Gården får beløbet minus platformens kommission.
+- **Markedsplads:** køkkener slår ønsker op, gårde byder ind med mængde og pris, favoritgårde ser ønsket først og vælges først, og ønsket bliver med ét klik til en samlet ordre.
+- **Fællesskab:** spørgsmål og svar med emner, søgning, "Hjælpsom"-stemmer og markering af løsningen, plus arrangementer med tilmelding og max deltagere.
+- **Marker:** kort, mark-ID'er, blokke, normal/tunnel, dyrkningsplan, sædskifte pr. blok og høstregistrering.
 - **Køkken:** opret en samlet bestilling fra flere gårde, vælg et fragtbud, få én faktura (Stripe Invoicing, 14 dages betaling), og bekræft leveringen.
 - **Fragtmand:** byd på åbne leveringer og sæt udbetalinger op.
 - **Afregning:** når køkkenet har bekræftet leveringen, overføres hver gårds andel og fragtmandens bud automatisk.
@@ -34,7 +37,7 @@ Sikkerhed:
 
 ### 1. Supabase
 1. Åbn **SQL Editor** i Supabase-projektet.
-2. Kør hele `supabase/migrations/0001_init.sql`.
+2. Kør filerne i `supabase/migrations/` én ad gangen i nummerorden (0001, 0002, …). Kør hver fil kun én gang.
 3. Under **Authentication → URL Configuration** sætter du *Site URL* til din Netlify-adresse og tilføjer `https://<din-side>/auth/callback` under *Redirect URLs*.
 
 ### 2. Stripe (testtilstand)

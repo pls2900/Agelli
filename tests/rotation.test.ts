@@ -45,3 +45,39 @@ describe("rotation", () => {
     expect(g.m1[2025][0].warn).toBe(true);
   });
 });
+
+import { targetHistory } from "@/lib/rotation";
+describe("blocks", () => {
+  const ps = [
+    { fieldId: "m1", blockId: null, seasonYear: 2025, family: "brassicaceae", crop: "Kål" },
+    { fieldId: "m1", blockId: "b1", seasonYear: 2026, family: "solanaceae", crop: "Kartofler" },
+    { fieldId: "m1", blockId: "b2", seasonYear: 2026, family: "apiaceae", crop: "Gulerødder" },
+    { fieldId: "m2", blockId: null, seasonYear: 2026, family: "solanaceae", crop: "Kartofler" },
+  ];
+  it("a block sees its own and whole-field plantings, not sibling blocks", () => {
+    expect(targetHistory(ps, "m1", "b2").map((p) => p.crop)).toEqual(["Kål", "Gulerødder"]);
+  });
+  it("the whole field sees all its blocks", () => {
+    expect(targetHistory(ps, "m1", null)).toHaveLength(3);
+  });
+  it("rotation is checked per block", () => {
+    expect(checkRotation(targetHistory(ps, "m1", "b1"), 2027, "solanaceae").ok).toBe(false);
+    expect(checkRotation(targetHistory(ps, "m1", "b2"), 2027, "solanaceae").ok).toBe(true);
+  });
+});
+
+import { areaInput, parseArea } from "@/lib/fields";
+describe("area input", () => {
+  it("parses m² and ha in Danish notation", () => {
+    expect(parseArea("4200", "m2")).toBe(4200);
+    expect(parseArea("4.200", "m2")).toBe(4200);
+    expect(parseArea("1,5", "ha")).toBe(15000);
+    expect(parseArea("0,25", "ha")).toBe(2500);
+    expect(parseArea("", "m2")).toBeNull();
+    expect(() => parseArea("-3", "m2")).toThrow();
+  });
+  it("shows big areas in ha", () => {
+    expect(areaInput(15000)).toEqual({ value: "1,5", unit: "ha" });
+    expect(areaInput(420)).toEqual({ value: "420", unit: "m2" });
+  });
+});

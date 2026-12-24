@@ -107,3 +107,12 @@ export function rotationGrid(
   }
   return grid;
 }
+
+/**
+ * Rotation history that applies to a planting target in a field:
+ * - whole field (blockId null): every planting in the field (all blocks share the soil's history)
+ * - a block: plantings in that block plus whole-field plantings
+ */
+export function targetHistory<T extends { fieldId: string; blockId: string | null }>(plantings: T[], fieldId: string, blockId: string | null): T[] {
+  return plantings.filter((p) => p.fieldId === fieldId && (blockId === null || p.blockId === null || p.blockId === blockId));
+}
