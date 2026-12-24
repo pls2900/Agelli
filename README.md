@@ -95,4 +95,4 @@ npm test                     # betalingslogik med Stripe-attrap
 - **NemHandel-fakturaer til kommuner.**
 - **Engelsk og spansk.**
 - **Refusioner og tvister i appen.** Håndteres i Stripe Dashboard i testfasen.
-- **Live-betalinger:** kræver ApS/CVR og en gennemgang af kode og vilkår.  
+- **Live-betalinger:** kræver ApS/CVR og en gennemgang af kode og vilkår.
