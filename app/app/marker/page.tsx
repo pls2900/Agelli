@@ -2,8 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase/server";
 import { FAMILIES, familyByKey, rotationGrid } from "@/lib/rotation";
-import { byCode, fieldColor, fieldLabel, type FieldRow, type PlantingRow } from "@/lib/fields";
-import { FieldsOverviewMap, formatArea } from "@/components/FieldMapClient";
+import { byCode, fieldColor, fieldLabel, formatArea, type FieldRow, type PlantingRow } from "@/lib/fields";
+import { FieldsOverviewMap } from "@/components/FieldMapClient";
 
 export const dynamic = "force-dynamic";
 

@@ -48,17 +48,33 @@ export default function FieldMap({
   }, [JSON.stringify(fields.map((f) => [f.id, f.color, f.label, !!f.geometry])), editId]);
 
   function init(container: HTMLDivElement): L.Map {
-    const map = L.map(container, { zoomControl: true }).setView(BORNHOLM, 11);
+    const map = L.map(container, { zoomControl: true, maxZoom: 22 }).setView(BORNHOLM, 11);
     const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19,
+      maxZoom: 22,
+      maxNativeZoom: 19,
       attribution: "© OpenStreetMap",
     });
     const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-      maxZoom: 19,
+      maxZoom: 22,
+      maxNativeZoom: 19,
       attribution: "Esri, Maxar, Earthstar Geographics",
     });
-    sat.addTo(map);
-    L.control.layers({ Luftfoto: sat, Kort: osm }, undefined, { position: "topright" }).addTo(map);
+    const layers: Record<string, L.Layer> = { "Luftfoto (globalt)": sat, Kort: osm };
+    // Danish orthophoto (SDFI/Dataforsyningen, ~12,5 cm per pixel). Needs a free token from dataforsyningen.dk.
+    const dkToken = process.env.NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN;
+    let base: L.Layer = sat;
+    if (dkToken) {
+      const dk = L.tileLayer.wms(`https://api.dataforsyningen.dk/orto_foraar_DAF?token=${encodeURIComponent(dkToken)}`, {
+        layers: "orto_foraar",
+        format: "image/jpeg",
+        maxZoom: 22,
+        attribution: "Ortofoto © SDFI / Dataforsyningen",
+      });
+      layers["Ortofoto Danmark"] = dk;
+      base = dk;
+    }
+    base.addTo(map);
+    L.control.layers(layers, undefined, { position: "topright" }).addTo(map);
 
     const all = L.featureGroup().addTo(map);
     let editable: L.Layer | null = null;
@@ -80,7 +96,7 @@ export default function FieldMap({
       });
       layer.addTo(all);
     }
-    if (all.getLayers().length) map.fitBounds(all.getBounds().pad(0.2), { maxZoom: 17 });
+    if (all.getLayers().length) map.fitBounds(all.getBounds().pad(0.2), { maxZoom: 19 });
 
     if (editId && cb.current) {
       (map as any).pm.setLang("da");
@@ -91,6 +107,7 @@ export default function FieldMap({
       const watch = (layer: any) => {
         layer.on("pm:edit", () => report(layer));
         layer.on("pm:dragend", () => report(layer));
+        layer.on("pm:rotateend", () => report(layer));
       };
       if (editable) {
         (editable as any).pm.enable({ allowSelfIntersection: false });
@@ -99,7 +116,7 @@ export default function FieldMap({
       (map as any).pm.addControls({
         position: "topleft",
         drawMarker: false, drawCircleMarker: false, drawPolyline: false, drawCircle: false, drawText: false,
-        drawRectangle: true, drawPolygon: true, editMode: true, dragMode: false, cutPolygon: false, rotateMode: false, removalMode: true,
+        drawRectangle: true, drawPolygon: true, editMode: true, dragMode: true, cutPolygon: false, rotateMode: true, removalMode: true,
       });
       map.on("pm:create", (e: any) => {
         if (editable) map.removeLayer(editable);

@@ -1,4 +1,4 @@
-# Agelli v0.1
+# Agelli v0.3
 
 Fællesskab, gårddrift og afsætning for små regenerative gårde. Første rigtige version, med database og betaling, **kun i Stripe testtilstand**.
 

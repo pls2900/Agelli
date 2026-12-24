@@ -23,3 +23,7 @@ export function fieldLabel(plantings: PlantingRow[], fieldId: string, year: numb
 
 /** Natural sort so M2 comes before M10. */
 export const byCode = (a: { code: string }, b: { code: string }) => a.code.localeCompare(b.code, "da", { numeric: true });
+
+export function formatArea(m2: number) {
+  return m2 >= 10000 ? `${(m2 / 10000).toLocaleString("da-DK", { maximumFractionDigits: 2 })} ha` : `${m2.toLocaleString("da-DK")} m²`;
+}

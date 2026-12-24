@@ -3,6 +3,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { Geometry } from "geojson";
 import type { MapField } from "./FieldMap";
+import { formatArea } from "@/lib/fields";
 
 // Leaflet needs `window`, so the map only renders in the browser.
 const FieldMap = dynamic(() => import("./FieldMap"), {
@@ -30,8 +31,9 @@ export function FieldGeometryInput({
   return (
     <div>
       <p className="muted" style={{ margin: "4px 0 8px" }}>
-        Tegn marken med polygon-værktøjet til venstre på kortet (klik hjørnerne, klik på første punkt for at afslutte). Skift til
-        &quot;Kort&quot; øverst til højre, hvis luftfotoet er utydeligt.
+        Tegn marken med <b>polygon-værktøjet</b> (klik hvert hjørne, og klik på første punkt for at afslutte) – så kan den have
+        enhver form og retning. Brug <b>rotér</b>-værktøjet til at dreje en tegning, og <b>redigér</b> for at flytte hjørner. Vælg
+        luftfoto/kort øverst til højre.
       </p>
       <FieldMap
         fields={fields}
@@ -48,6 +50,3 @@ export function FieldGeometryInput({
   );
 }
 
-export function formatArea(m2: number) {
-  return m2 >= 10000 ? `${(m2 / 10000).toLocaleString("da-DK", { maximumFractionDigits: 2 })} ha` : `${m2.toLocaleString("da-DK")} m²`;
-}

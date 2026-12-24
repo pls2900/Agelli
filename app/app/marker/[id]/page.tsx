@@ -2,8 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { currentUser } from "@/lib/supabase/server";
 import { checkRotation, familyByKey } from "@/lib/rotation";
-import { STATUS_DA, byCode, type FieldRow, type PlantingRow } from "@/lib/fields";
-import { FieldGeometryInput, formatArea } from "@/components/FieldMapClient";
+import { STATUS_DA, byCode, formatArea, type FieldRow, type PlantingRow } from "@/lib/fields";
+import { FieldGeometryInput } from "@/components/FieldMapClient";
 import PlantingForm from "@/components/PlantingForm";
 import { addHarvest, createPlanting, deleteField, deletePlanting, setPlantingStatus, updateField } from "../actions";
 
