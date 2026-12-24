@@ -60,16 +60,17 @@ export default function FieldMap({
       attribution: "Esri, Maxar, Earthstar Geographics",
     });
     const layers: Record<string, L.Layer> = { "Luftfoto (globalt)": sat, Kort: osm };
-    // Danish orthophoto (SDFI/Dataforsyningen, ~12,5 cm per pixel). Needs a free token from dataforsyningen.dk.
-    const dkToken = process.env.NEXT_PUBLIC_DATAFORSYNINGEN_TOKEN;
+    // Danish spring orthophoto (GeoDanmark, 12,5 cm) from Datafordeleren, web-mercator WMTS.
+    // Needs a free API key from datafordeler.dk (sent as ?apikey=, visible in the browser).
+    const dkKey = process.env.NEXT_PUBLIC_DATAFORDELER_APIKEY;
     let base: L.Layer = sat;
-    if (dkToken) {
-      const dk = L.tileLayer.wms(`https://api.dataforsyningen.dk/orto_foraar_DAF?token=${encodeURIComponent(dkToken)}`, {
-        layers: "orto_foraar",
-        format: "image/jpeg",
-        maxZoom: 22,
-        attribution: "Ortofoto © SDFI / Dataforsyningen",
-      });
+    if (dkKey) {
+      const dk = L.tileLayer(
+        "https://wmts.datafordeler.dk/GeoDanmarkOrto/orto_foraar_webm/1.0.0/WMTS?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
+          "&LAYER=orto_foraar_webm&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=DFD_GoogleMapsCompatible" +
+          "&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&apikey=" + encodeURIComponent(dkKey),
+        { maxZoom: 22, maxNativeZoom: 20, attribution: "Ortofoto forår © GeoDanmark / Datafordeleren" },
+      );
       layers["Ortofoto Danmark"] = dk;
       base = dk;
     }
