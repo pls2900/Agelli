@@ -21,8 +21,12 @@ export default function PayoutSetup({ ready }: { ready: boolean }) {
       locale: "da-DK",
       fetchClientSecret: async () => {
         const res = await fetch("/api/connect/session", { method: "POST" });
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error ?? "Kunne ikke starte opsætning");
+        const body = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const m = body.error ?? `Kunne ikke starte opsætning (HTTP ${res.status})`;
+          setMsg(m);
+          throw new Error(m);
+        }
         return body.clientSecret as string;
       },
       appearance: { variables: { colorPrimary: "#2f6b3a", fontFamily: "system-ui, sans-serif" } },
@@ -44,7 +48,7 @@ export default function PayoutSetup({ ready }: { ready: boolean }) {
       <span className="pill warn">Udbetalinger ikke sat op</span>
       <p className="muted">Stripe skal bekræfte hvem du er og din bankkonto, før du kan modtage penge.</p>
       {!open && <button onClick={() => setOpen(true)}>Opsæt udbetalinger</button>}
-      {msg && <div className="ok">{msg}</div>}
+      {msg && <div className={msg.startsWith("Udbetalinger er klar") ? "ok" : "notice"}>{msg}</div>}
       <div ref={host} />
     </div>
   );

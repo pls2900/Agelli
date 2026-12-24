@@ -76,6 +76,11 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         <p className="muted">{farm.location}</p>
         {err}
         <div className="card">
+          <h2>Marker og sædskifte</h2>
+          <p className="muted">Tegn dine marker på kortet, læg dyrkningsplanen og registrér høst.</p>
+          <Link className="btn" href="/app/marker">Gå til marker</Link>
+        </div>
+        <div className="card">
           <h2>Udbetalinger</h2>
           <PayoutSetup ready={farm.payouts_ready} />
         </div>
